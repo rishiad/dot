@@ -1,0 +1,136 @@
+_ctrl_g_commands() {
+  local rest="$1" block language outside line
+  local -a lines commands
+
+  if [[ "$rest" == *'```'* ]]; then
+    while [[ "$rest" == *'```'* ]]; do
+      outside=${rest%%'```'*}
+      [[ "$outside" != *'`'* && "$outside" != *'<final>'* && "$outside" != *'</final>'* ]] || return 1
+      rest=${rest#*'```'}
+      [[ "$rest" == *'```'* ]] || return 1
+      block=${rest%%'```'*}
+      rest=${rest#*'```'}
+      [[ "$block" == *$'\n' ]] || return 1
+      language=${block%%$'\n'*}
+      [[ -z "$language" || "$language" == zsh || "$language" == sh || "$language" == bash || "$language" == shell ]] || return 1
+      block=${block#*$'\n'}
+      [[ "$block" == *$'\n' ]] || return 1
+      block=${block%$'\n'}
+      lines+=("${(@f)block}")
+    done
+    [[ "$rest" != *'`'* && "$rest" != *'<final>'* && "$rest" != *'</final>'* ]] || return 1
+  else
+    lines=("${(@f)rest}")
+  fi
+
+  for line in "${lines[@]}"; do
+    [[ -n "$line" ]] || continue
+    if [[ "$line" == \`*\` ]]; then
+      line=${line#\`}
+      line=${line%\`}
+    fi
+    [[ -n "$line" && "$line" != *'<final>'* && "$line" != *'</final>'* ]] || return 1
+    zsh -fnc "$line" 2>/dev/null || return 1
+    commands+=("$line")
+  done
+
+  (( ${#commands} )) || return 1
+  print -rl -- "${commands[@]}"
+}
+
+_ctrl_g() {
+  setopt localoptions no_monitor
+  local request="$BUFFER"
+  local result commands_text generation_request session_dir attempt pid picker_status frame=1 generation_failed=0
+  local -a spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏') candidates
+
+  [[ -z "$request" ]] && return
+
+  session_dir=$(mktemp -d "${TMPDIR:-/tmp}/ctrl-g.XXXXXXXX") || {
+    zle -M "Command generation failed"
+    return 1
+  }
+
+  generation_request="$request"
+  for attempt in 1 2; do
+    pi --mode json \
+      --model deepseek/deepseek-flash \
+      --thinking off \
+      --session "$session_dir/session.jsonl" \
+      --no-extensions \
+      --no-skills \
+      --no-context-files \
+      --no-mcp \
+      --tools bash \
+      --system-prompt '
+            Replace the zsh input line with one executable command. Use bash to inspect local tools, help, or the repository when needed. Never execute the requested operation. Check help rather than guess syntax. Reply on one line, starting with the executable. No Markdown, backticks, code fences, tags, wrapping quotes, or explanations.
+            Examples of complete replies:
+            Request: show my current directory
+            Reply: pwd
+            Request: list all my jj workspaces
+            Reply: jj workspace list
+            ' \
+      -- "$generation_request" >"$session_dir/output" 2>"$session_dir/error" &
+    pid=$!
+
+    while kill -0 "$pid" 2>/dev/null; do
+      BUFFER="$request ${spinner[frame]}"
+      CURSOR=${#BUFFER}
+      zle -R
+      (( frame = frame % ${#spinner} + 1 ))
+      sleep 0.1
+    done
+
+    wait "$pid" || {
+      generation_failed=1
+      break
+    }
+
+    result=$(jq -ner 'reduce inputs as $event (""; if $event.type == "agent_end" then ([ $event.messages[]? | select(.role == "assistant") ] | last | .content // [] | map(select(.type == "text") | .text) | join("")) else . end)' "$session_dir/output" 2>>"$session_dir/error") || {
+      generation_failed=1
+      break
+    }
+    commands_text=$(_ctrl_g_commands "$result") && {
+      candidates=("${(@f)commands_text}")
+      break
+    }
+    generation_request="Your last reply was not one valid shell command. Return exactly one zsh command on a single line, without markdown, tags, or explanation."
+  done
+
+  rm -rf -- "$session_dir"
+
+  BUFFER="$request"
+  CURSOR=${#BUFFER}
+  if (( generation_failed || ${#candidates} == 0 )); then
+    if (( ! generation_failed )) && [[ -z "${result//[[:space:]]/}" ]]; then
+      zle -M "No command generated"
+    else
+      zle -M "Command generation failed"
+    fi
+    return 1
+  fi
+
+  if (( ${#candidates} == 1 )); then
+    result=$candidates[1]
+  else
+    (( $+commands[fzf] )) || { zle -M "Command generation failed"; return 1; }
+    zle -I
+    result=$(printf '%s\n' "${candidates[@]}" | fzf --height=40% --layout=reverse --no-sort --prompt='Command> ')
+    picker_status=$?
+    if (( picker_status == 130 )); then
+      zle redisplay
+      return 0
+    fi
+    if (( picker_status )) || [[ -z "$result" || "$result" == *$'\n'* ]] || ! zsh -fnc "$result" 2>/dev/null; then
+      zle -M "Command generation failed"
+      return 1
+    fi
+  fi
+
+  BUFFER="$result"
+  CURSOR=${#BUFFER}
+  zle redisplay
+}
+
+zle -N _ctrl_g
+bindkey '^G' _ctrl_g
