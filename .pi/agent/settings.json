@@ -1,0 +1,38 @@
+{
+  "lastChangelogVersion": "1.10.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6-sol",
+  "defaultThinkingLevel": "high",
+  "extensions": [
+    "pi-web-fetch",
+    "-builtin:mcp"
+  ],
+  "packages": [
+    "npm:pi-mcp-adapter",
+    "npm:pi-session-move",
+    "../../devs/r2rn/pi-share-message",
+    "npm:@howaboua/pi-codex-conversion",
+    "npm:@howaboua/pi-codex-web-run"
+  ],
+  "hideThinkingBlock": true,
+  "theme": "dark",
+  "compaction": {
+    "enabled": true
+  },
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "defaultProjectTrust": "always",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"npm:@narumitw/pi-btw\",\"scope\":\"user\"}": "0.63.9",
+    "{\"source\":\"npm:pi-xai-oauth\",\"scope\":\"user\"}": "1.7.3",
+    "{\"source\":\"npm:@howaboua/pi-codex-conversion\",\"scope\":\"user\"}": "5.4.1",
+    "{\"source\":\"npm:@howaboua/pi-codex-web-run\",\"scope\":\"user\"}": "0.0.14"
+  },
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  }
+}

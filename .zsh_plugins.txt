@@ -1,0 +1,6 @@
+zsh-users/zsh-completions
+zsh-users/zsh-history-substring-search
+zsh-users/zsh-autosuggestions
+hlissner/zsh-autopair path:autopair.plugin.zsh kind:defer
+zdharma-continuum/fast-syntax-highlighting kind:defer
+rupa/z

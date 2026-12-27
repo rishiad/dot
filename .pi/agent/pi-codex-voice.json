@@ -1,0 +1,15 @@
+{
+  "voice": "sol",
+  "realtimeKeymap": "ctrl+alt+space",
+  "pushToTalk": false,
+  "pushToTalkKeymap": ",",
+  "showOrb": true,
+  "vadSensitivity": 0.45,
+  "vadPreRollMs": 200,
+  "vadSilenceTimeoutMs": 500,
+  "delegationRefiner": true,
+  "refinerModel": {
+    "provider": "openai-codex",
+    "model": "gpt-5.4-mini"
+  }
+}

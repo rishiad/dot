@@ -1,0 +1,21 @@
+# Pi credentials, machine state, and downloaded tools.
+/.pi/agent/auth.json
+/.pi/agent/models.json
+/.pi/agent/models-store.json
+/.pi/agent/codex-usage.json
+/.pi/agent/trust.json
+/.pi/agent/*cache*
+/.pi/agent/*onboarding*
+/.pi/agent/run-history.jsonl
+/.pi/agent/session*/
+/.pi/agent/cache/
+/.pi/agent/lan-voice/
+/.pi/agent/npm/
+/.pi/agent/bin/
+
+# Never track private keys or local credential files.
+*.pem
+*.key
+/.ssh/
+/.aws/
+/.kube/

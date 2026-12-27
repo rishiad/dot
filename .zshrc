@@ -90,6 +90,7 @@ source "${${(%):-%x}:A:h}/.config/zsh/ctrl-g.zsh"
 alias -- devs='cd ~/devs'
 alias -- lg=gitui
 alias -- zz=zellij
+alias -- ll='ls -la'
 
 # Pi Codex Voice native helper (macOS)
 if [[ -d /opt/homebrew/opt/libiconv/lib ]]; then

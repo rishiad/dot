@@ -1,0 +1,32 @@
+#:schema https://docs.jj-vcs.dev/latest/config-schema.json
+
+[user]
+name = "rishiad"
+email = "git@rishiad.com"
+
+[signing]
+behavior = "drop"
+backend = "gpg"
+key = "EF7207D98B83AFA3"
+
+[gg.ui]
+recent-workspaces = ["/Users/rishiadhikari/devs/jj"]
+
+[git]
+write-change-id-header = true
+
+[templates]
+git_push_bookmark = '"push-" ++ change_id.short()'
+
+[remotes.origin]
+auto-track-bookmarks = "*"
+
+[revset-aliases]
+"immutable_heads()" = "builtin_immutable_heads() | remote_bookmarks()"
+
+[[--scope]]
+--when.commands = ["diff", "show"]
+[--scope.ui]
+pager = ["hunk", "pager"]
+diff-formatter = ":git"
+
