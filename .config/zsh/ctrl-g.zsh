@@ -43,6 +43,7 @@ _ctrl_g() {
   local request="$BUFFER"
   local result commands_text generation_request session_dir attempt pid picker_status frame=1 generation_failed=0
   local -a spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏') candidates
+  local -a saved_region_highlight=("${region_highlight[@]}")
 
   [[ -z "$request" ]] && return
 
@@ -59,23 +60,31 @@ _ctrl_g() {
       --session "$session_dir/session.jsonl" \
       --no-extensions \
       --no-skills \
-      --no-context-files \
       --no-mcp \
       --tools bash \
-      --system-prompt '
-            Replace the zsh input line with one executable command. Use bash to inspect local tools, help, or the repository when needed. Never execute the requested operation. Check help rather than guess syntax. Reply on one line, starting with the executable. No Markdown, backticks, code fences, tags, wrapping quotes, or explanations.
-            Examples of complete replies:
-            Request: show my current directory
-            Reply: pwd
-            Request: list all my jj workspaces
-            Reply: jj workspace list
-            ' \
-      -- "$generation_request" >"$session_dir/output" 2>"$session_dir/error" &
+      --system-prompt "$(cat <<'PROMPT'
+    Generate zsh commands from natural language. Use bash to inspect local tools, help, or repository context when needed. Never execute the requested operation.
+    Return exactly one command by default. Offer up to 3 only when the user requests alternatives or when materially different approaches exist without a clear best choice. Never provide variations of the same solution. Output one executable command per line, without formatting or explanation.
+    Examples:
+    Request: show my 20 largest files recursively
+    Reply:
+    find . -type f -exec du -k {} + | sort -nr | head -20
+    Request: find my mutable jj commits that modified the parser
+    Reply:
+    jj log -r 'mine() & mutable() & files("src/parser")'
+    Request: compress recording.mov for sharing without losing too much quality
+    Reply:
+    ffmpeg -i recording.mov -c:v libx264 -crf 23 -preset medium -c:a aac upload.mp4
+PROMPT
+    )" \
+    -- "$generation_request" >"$session_dir/output" 2>"$session_dir/error" &
+
     pid=$!
 
     while kill -0 "$pid" 2>/dev/null; do
       BUFFER="$request ${spinner[frame]}"
       CURSOR=${#BUFFER}
+      region_highlight=("${saved_region_highlight[@]}" "0 ${#request} fg=242")
       zle -R
       (( frame = frame % ${#spinner} + 1 ))
       sleep 0.1
@@ -94,9 +103,10 @@ _ctrl_g() {
       candidates=("${(@f)commands_text}")
       break
     }
-    generation_request="Your last reply was not one valid shell command. Return exactly one zsh command on a single line, without markdown, tags, or explanation."
+    generation_request="Invalid output. Return one valid zsh command per line, without formatting or explanation. Prefer exactly one."
   done
 
+  region_highlight=("${saved_region_highlight[@]}")
   rm -rf -- "$session_dir"
 
   BUFFER="$request"
