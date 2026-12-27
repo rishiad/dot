@@ -171,4 +171,3 @@ PROMPT
 }
 
 zle -N _ctrl_g
-bindkey '^G' _ctrl_g

@@ -86,6 +86,7 @@ if (( $+commands[direnv] )); then
 fi
 
 source "${${(%):-%x}:A:h}/.config/zsh/ctrl-g.zsh"
+bindkey '^G' _ctrl_g
 
 alias -- devs='cd ~/devs'
 alias -- lg=gitui
